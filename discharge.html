@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discharge - MediTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>🚪 Patient Discharge</h1>
+        <nav>
+            <a href="index.html">🏠 Dashboard</a>
+            <a href="admissions.html">📝 Admissions</a>
+            <a href="patients.html">👥 Patients</a>
+            <a href="beds.html">🛏️ Beds</a>
+            <a href="lab.html">🔬 Lab</a>
+            <a href="discharge.html" class="active">🚪 Discharge</a>
+            <a href="reports.html">📊 Reports</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>🚑 Process Discharge</h2>
+        <form id="dischargeForm">
+            <select id="dischargePatient" required>
+                <option value="">Select Patient to Discharge</option>
+            </select>
+            <textarea id="dischargeNotes" rows="3" placeholder="Discharge summary, follow-up instructions..."></textarea>
+            <button type="submit" class="btn-danger">✅ Confirm Discharge</button>
+        </form>
+
+        <h2>📜 Discharge History</h2>
+        <table id="dischargeHistory">
+            <thead><tr><th>Patient</th><th>Sickness</th><th>Admitted</th><th>Discharged</th><th>Notes</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </main>
+
+    <script>
+        function loadActivePatients() {
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let active = admissions.filter(a => a.status === 'active');
+            let select = document.getElementById('dischargePatient');
+            select.innerHTML = '<option value="">Select Patient to Discharge</option>';
+            active.forEach(pat => {
+                select.innerHTML += `<option value="${pat.id}">${pat.name} - ${pat.sickness} (Admitted: ${new Date(pat.admissionTime).toLocaleDateString()})</option>`;
+            });
+        }
+
+        function loadDischargeHistory() {
+            let discharges = JSON.parse(localStorage.getItem('discharges')) || [];
+            let tbody = document.querySelector('#dischargeHistory tbody');
+            tbody.innerHTML = '';
+            discharges.reverse().forEach(d => {
+                let row = `<tr>
+                    <td>${d.patientName}</td>
+                    <td>${d.sickness}</td>
+                    <td>${new Date(d.admittedDate).toLocaleDateString()}</td>
+                    <td>${new Date(d.dischargeDate).toLocaleString()}</td>
+                    <td>${d.notes || '—'}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        document.getElementById('dischargeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let patientId = parseInt(document.getElementById('dischargePatient').value);
+            let notes = document.getElementById('dischargeNotes').value;
+            
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let patientIndex = admissions.findIndex(a => a.id === patientId && a.status === 'active');
+            
+            if(patientIndex === -1) { alert('Patient not found!'); return; }
+            
+            let patient = admissions[patientIndex];
+            patient.status = 'discharged';
+            admissions[patientIndex] = patient;
+            
+            let discharges = JSON.parse(localStorage.getItem('discharges')) || [];
+            discharges.push({
+                patientId: patient.id,
+                patientName: patient.name,
+                sickness: patient.sickness,
+                admittedDate: patient.admissionTime,
+                dischargeDate: new Date().toISOString(),
+                notes: notes
+            });
+            
+            let beds = JSON.parse(localStorage.getItem('beds')) || [];
+            let bedIndex = beds.findIndex(b => b.patientId === patientId);
+            if(bedIndex !== -1) {
+                beds[bedIndex] = { ...beds[bedIndex], status: 'available', patientId: null, patientName: '' };
+            }
+            
+            let patients = JSON.parse(localStorage.getItem('patients')) || [];
+            let patIndex = patients.findIndex(p => p.id === patientId);
+            if(patIndex !== -1) patients[patIndex].status = 'discharged';
+            
+            localStorage.setItem('admissions', JSON.stringify(admissions));
+            localStorage.setItem('discharges', JSON.stringify(discharges));
+            localStorage.setItem('beds', JSON.stringify(beds));
+            localStorage.setItem('patients', JSON.stringify(patients));
+            
+            loadActivePatients();
+            loadDischargeHistory();
+            window.dispatchEvent(new Event('storage'));
+            alert('Patient discharged successfully!');
+            document.getElementById('dischargeForm').reset();
+        });
+
+        loadActivePatients();
+        loadDischargeHistory();
+    </script>
+</body>
+</html>

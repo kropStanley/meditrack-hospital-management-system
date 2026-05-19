@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bed Management - MediTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>🛏️ Bed Allocation</h1>
+        <nav>
+            <a href="index.html">🏠 Dashboard</a>
+            <a href="admissions.html">📝 Admissions</a>
+            <a href="patients.html">👥 Patients</a>
+            <a href="beds.html" class="active">🛏️ Beds</a>
+            <a href="lab.html">🔬 Lab</a>
+            <a href="discharge.html">🚪 Discharge</a>
+            <a href="reports.html">📊 Reports</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>📌 Allocate Bed to Patient</h2>
+        <form id="bedForm">
+            <select id="patientSelect" required>
+                <option value="">Select Active Patient</option>
+            </select>
+            <select id="bedNumber" required>
+                <option>Bed 101</option><option>Bed 102</option><option>Bed 103</option>
+                <option>Bed 104</option><option>Bed 105</option><option>Bed 106</option>
+                <option>Bed 107</option><option>Bed 108</option>
+            </select>
+            <button type="submit">🛌 Allocate Bed</button>
+        </form>
+
+        <h2>🏥 Bed Occupancy Status</h2>
+        <div class="bed-grid" id="bedGrid"></div>
+    </main>
+
+    <script>
+        function loadPatientsForBed() {
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let active = admissions.filter(a => a.status === 'active');
+            let select = document.getElementById('patientSelect');
+            select.innerHTML = '<option value="">Select Active Patient</option>';
+            active.forEach(pat => {
+                select.innerHTML += `<option value="${pat.id}">${pat.name} - ${pat.sickness}</option>`;
+            });
+        }
+
+        function loadBedGrid() {
+            let beds = JSON.parse(localStorage.getItem('beds')) || [];
+            let allBeds = ['Bed 101','Bed 102','Bed 103','Bed 104','Bed 105','Bed 106','Bed 107','Bed 108'];
+            let grid = document.getElementById('bedGrid');
+            grid.innerHTML = '';
+            allBeds.forEach(bedNum => {
+                let bed = beds.find(b => b.number === bedNum);
+                let status = bed ? bed.status : 'available';
+                let patient = bed ? bed.patientName : '—';
+                let cls = status === 'occupied' ? 'bed-occupied' : 'bed-available';
+                grid.innerHTML += `<div class="bed-card ${cls}">
+                    <h4>${bedNum}</h4>
+                    <p>${patient}</p>
+                    <span class="status-badge">${status}</span>
+                </div>`;
+            });
+        }
+
+        document.getElementById('bedForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let patientId = parseInt(document.getElementById('patientSelect').value);
+            let bedNumber = document.getElementById('bedNumber').value;
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let patient = admissions.find(a => a.id === patientId);
+            
+            if(!patient) return;
+            
+            let beds = JSON.parse(localStorage.getItem('beds')) || [];
+            let existing = beds.find(b => b.number === bedNumber && b.status === 'occupied');
+            if(existing) { alert('Bed already occupied!'); return; }
+            
+            beds = beds.filter(b => b.number !== bedNumber);
+            beds.push({ number: bedNumber, patientId, patientName: patient.name, status: 'occupied' });
+            localStorage.setItem('beds', JSON.stringify(beds));
+            loadBedGrid();
+            window.dispatchEvent(new Event('storage'));
+            alert('Bed allocated successfully!');
+        });
+
+        loadPatientsForBed();
+        loadBedGrid();
+        window.addEventListener('storage', () => { loadPatientsForBed(); loadBedGrid(); });
+    </script>
+    <style>
+        .bed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 1rem; margin-top: 1rem; }
+        .bed-card { padding: 1rem; border-radius: 10px; text-align: center; }
+        .bed-available { background: #d4edda; border: 2px solid #28a745; }
+        .bed-occupied { background: #f8d7da; border: 2px solid #dc3545; }
+        .status-badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 20px; font-size: 0.8rem; margin-top: 0.5rem; }
+    </style>
+</body>
+</html>

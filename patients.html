@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Patients - MediTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>👥 All Patients</h1>
+        <nav>
+            <a href="index.html">🏠 Dashboard</a>
+            <a href="admissions.html">📝 Admissions</a>
+            <a href="patients.html" class="active">👥 Patients</a>
+            <a href="beds.html">🛏️ Beds</a>
+            <a href="lab.html">🔬 Lab</a>
+            <a href="discharge.html">🚪 Discharge</a>
+            <a href="reports.html">📊 Reports</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>📋 Complete Patient Directory</h2>
+        <input type="text" id="searchInput" placeholder="🔍 Search by name or sickness..." class="search-box">
+        
+        <table id="allPatientsTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Sickness</th>
+                    <th>Admission Date</th>
+                    <th>Status</th>
+                    <th>Bed No.</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </main>
+
+    <footer><p>&copy; 2026 MediTrack</p></footer>
+
+    <script>
+        function loadAllPatients() {
+            let patients = JSON.parse(localStorage.getItem('patients')) || [];
+            let beds = JSON.parse(localStorage.getItem('beds')) || [];
+            let tbody = document.querySelector('#allPatientsTable tbody');
+            tbody.innerHTML = '';
+            
+            patients.forEach(pat => {
+                let bed = beds.find(b => b.patientId === pat.id);
+                let row = `<tr>
+                    <td>${pat.name}</td>
+                    <td>${pat.sickness}</td>
+                    <td>${new Date(pat.admissionTime).toLocaleDateString()}</td>
+                    <td class="${pat.status === 'active' ? 'status-active' : 'status-discharged'}">${pat.status || 'active'}</td>
+                    <td>${bed ? bed.number : '—'}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            let search = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#allPatientsTable tbody tr');
+            rows.forEach(row => {
+                let text = row.innerText.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        });
+
+        loadAllPatients();
+        window.addEventListener('storage', loadAllPatients);
+    </script>
+</body>
+</html>

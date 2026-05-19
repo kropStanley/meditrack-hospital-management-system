@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratory - MediTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>🔬 Laboratory Management</h1>
+        <nav>
+            <a href="index.html">🏠 Dashboard</a>
+            <a href="admissions.html">📝 Admissions</a>
+            <a href="patients.html">👥 Patients</a>
+            <a href="beds.html">🛏️ Beds</a>
+            <a href="lab.html" class="active">🔬 Lab</a>
+            <a href="discharge.html">🚪 Discharge</a>
+            <a href="reports.html">📊 Reports</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>🧪 Request Laboratory Test</h2>
+        <form id="labForm">
+            <select id="labPatientSelect" required>
+                <option value="">Select Patient</option>
+            </select>
+            <select id="testType" required>
+                <option value="Complete Blood Count">Complete Blood Count (CBC)</option>
+                <option value="Malaria Test">Malaria Test</option>
+                <option value="Typhoid Test">Typhoid Test</option>
+                <option value="Urinalysis">Urinalysis</option>
+                <option value="X-Ray">X-Ray</option>
+                <option value="COVID-19 Test">COVID-19 Test</option>
+            </select>
+            <button type="submit">🔬 Request Test</button>
+        </form>
+
+        <h2>📋 Lab Requests</h2>
+        <table id="labTable">
+            <thead><tr><th>Patient</th><th>Test</th><th>Request Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </main>
+
+    <script>
+        function loadPatients() {
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let active = admissions.filter(a => a.status === 'active');
+            let select = document.getElementById('labPatientSelect');
+            select.innerHTML = '<option value="">Select Patient</option>';
+            active.forEach(pat => {
+                select.innerHTML += `<option value="${pat.id}">${pat.name} - ${pat.sickness}</option>`;
+            });
+        }
+
+        function loadLabRequests() {
+            let labs = JSON.parse(localStorage.getItem('labs')) || [];
+            let tbody = document.querySelector('#labTable tbody');
+            tbody.innerHTML = '';
+            labs.forEach((lab, idx) => {
+                let row = `<tr>
+                    <td>${lab.patientName}</td>
+                    <td>${lab.test}</td>
+                    <td>${new Date(lab.date).toLocaleString()}</td>
+                    <td class="${lab.status === 'pending' ? 'status-pending' : 'status-completed'}">${lab.status}</td>
+                    <td>${lab.status === 'pending' ? `<button onclick="completeTest(${idx})">✅ Mark Complete</button>` : '✅ Done'}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        document.getElementById('labForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let patientId = parseInt(document.getElementById('labPatientSelect').value);
+            let test = document.getElementById('testType').value;
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let patient = admissions.find(a => a.id === patientId);
+            
+            if(!patient) return;
+            
+            let labs = JSON.parse(localStorage.getItem('labs')) || [];
+            labs.push({ patientId, patientName: patient.name, test, date: new Date().toISOString(), status: 'pending' });
+            localStorage.setItem('labs', JSON.stringify(labs));
+            loadLabRequests();
+            window.dispatchEvent(new Event('storage'));
+            alert('Lab test requested!');
+            this.reset();
+            loadPatients();
+        });
+
+        function completeTest(idx) {
+            let labs = JSON.parse(localStorage.getItem('labs')) || [];
+            labs[idx].status = 'completed';
+            localStorage.setItem('labs', JSON.stringify(labs));
+            loadLabRequests();
+            window.dispatchEvent(new Event('storage'));
+        }
+
+        loadPatients();
+        loadLabRequests();
+    </script>
+</body>
+</html>

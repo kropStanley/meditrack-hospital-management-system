@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | Hospital Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>🏥 MediTrack Hospital Management System</h1>
+        <nav>
+            <a href="index.html" class="active">🏠 Dashboard</a>
+            <a href="admissions.html">📝 Admissions</a>
+            <a href="patients.html">👥 Patients</a>
+            <a href="beds.html">🛏️ Beds</a>
+            <a href="lab.html">🔬 Lab</a>
+            <a href="discharge.html">🚪 Discharge</a>
+            <a href="reports.html">📊 Reports</a>
+        </nav>
+    </header>
+
+    <main class="dashboard">
+        <h2>Hospital Overview</h2>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>📝 Active Admissions</h3>
+                <p id="admissionCount">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>🛏️ Beds Occupied</h3>
+                <p id="bedCount">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>🔬 Pending Lab Tests</h3>
+                <p id="labCount">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>🚪 Discharged Today</h3>
+                <p id="dischargeCount">0</p>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <h3>⚡ Quick Actions</h3>
+            <div class="action-buttons">
+                <a href="admissions.html" class="btn btn-primary">➕ New Admission</a>
+                <a href="beds.html" class="btn btn-primary">🛌 Allocate Bed</a>
+                <a href="lab.html" class="btn btn-primary">🔬 Request Lab Test</a>
+                <a href="discharge.html" class="btn btn-danger">🚪 Process Discharge</a>
+            </div>
+        </div>
+
+        <div class="recent-admissions">
+            <h3>📋 Recent Admissions</h3>
+            <table id="recentTable">
+                <thead><tr><th>Patient</th><th>Sickness</th><th>Admission Time</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 MediTrack - Cavendish University Uganda | Exam Project</p>
+    </footer>
+
+    <script>
+        function updateDashboard() {
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let beds = JSON.parse(localStorage.getItem('beds')) || [];
+            let labs = JSON.parse(localStorage.getItem('labs')) || [];
+            let discharges = JSON.parse(localStorage.getItem('discharges')) || [];
+            
+            document.getElementById('admissionCount').innerText = admissions.filter(a => a.status === 'active').length;
+            document.getElementById('bedCount').innerText = beds.filter(b => b.status === 'occupied').length;
+            document.getElementById('labCount').innerText = labs.filter(l => l.status === 'pending').length;
+            
+            let today = new Date().toDateString();
+            let todayDischarges = discharges.filter(d => new Date(d.date).toDateString() === today);
+            document.getElementById('dischargeCount').innerText = todayDischarges.length;
+            
+            let tbody = document.querySelector('#recentTable tbody');
+            tbody.innerHTML = '';
+            admissions.slice(-5).reverse().forEach(ad => {
+                let row = `<tr><td>${ad.name}</td><td>${ad.sickness}</td><td>${new Date(ad.admissionTime).toLocaleString()}</td></tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+        updateDashboard();
+        window.addEventListener('storage', updateDashboard);
+    </script>
+</body>
+</html>

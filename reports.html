@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - MediTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>📊 Hospital Reports</h1>
+        <nav>
+            <a href="index.html">🏠 Dashboard</a>
+            <a href="admissions.html">📝 Admissions</a>
+            <a href="patients.html">👥 Patients</a>
+            <a href="beds.html">🛏️ Beds</a>
+            <a href="lab.html">🔬 Lab</a>
+            <a href="discharge.html">🚪 Discharge</a>
+            <a href="reports.html" class="active">📊 Reports</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Hospital Statistics</h2>
+        
+        <div class="reports-grid">
+            <div class="report-card">
+                <h3>📊 Admissions by Month</h3>
+                <canvas id="admissionsChart" width="400" height="300"></canvas>
+            </div>
+            
+            <div class="report-card">
+                <h3>🦠 Top Sicknesses</h3>
+                <ul id="topSicknessList"></ul>
+            </div>
+            
+            <div class="report-card">
+                <h3>📈 Bed Utilization</h3>
+                <div id="bedUtilization"></div>
+            </div>
+            
+            <div class="report-card">
+                <h3>🔬 Lab Test Summary</h3>
+                <p id="labSummary"></p>
+            </div>
+        </div>
+        
+        <h2>📋 Complete Discharge Summary Report</h2>
+        <button onclick="downloadReport()" class="btn">📥 Download Report (CSV)</button>
+        <table id="fullReportTable">
+            <thead><tr><th>Patient</th><th>Sickness</th><th>Admitted</th><th>Discharged</th><th>Length of Stay (days)</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function generateReports() {
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let discharges = JSON.parse(localStorage.getItem('discharges')) || [];
+            let labs = JSON.parse(localStorage.getItem('labs')) || [];
+            let beds = JSON.parse(localStorage.getItem('beds')) || [];
+            
+            // Top sicknesses
+            let sicknessCount = {};
+            admissions.forEach(ad => {
+                sicknessCount[ad.sickness] = (sicknessCount[ad.sickness] || 0) + 1;
+            });
+            let sorted = Object.entries(sicknessCount).sort((a,b) => b[1] - a[1]).slice(0,5);
+            let list = document.getElementById('topSicknessList');
+            list.innerHTML = '';
+            sorted.forEach(([sick, count]) => {
+                list.innerHTML += `<li>${sick}: ${count} cases</li>`;
+            });
+            
+            // Bed utilization
+            let totalBeds = 8;
+            let occupied = beds.filter(b => b.status === 'occupied').length;
+            let percent = (occupied/totalBeds*100).toFixed(1);
+            document.getElementById('bedUtilization').innerHTML = `
+                <div class="progress-bar"><div style="width:${percent}%; background:#dc3545;">${percent}%</div></div>
+                <p>${occupied} of ${totalBeds} beds occupied</p>
+            `;
+            
+            // Lab summary
+            let pending = labs.filter(l => l.status === 'pending').length;
+            let completed = labs.filter(l => l.status === 'completed').length;
+            document.getElementById('labSummary').innerHTML = `
+                <strong>Pending:</strong> ${pending}<br>
+                <strong>Completed:</strong> ${completed}<br>
+                <strong>Total:</strong> ${labs.length}
+            `;
+            
+            // Admissions chart (last 6 months)
+            let monthCount = {};
+            admissions.forEach(ad => {
+                let month = new Date(ad.admissionTime).toLocaleString('default', { month: 'short' });
+                monthCount[month] = (monthCount[month] || 0) + 1;
+            });
+            new Chart(document.getElementById('admissionsChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(monthCount),
+                    datasets: [{ label: 'Admissions', data: Object.values(monthCount), backgroundColor: '#0b3b5f' }]
+                }
+            });
+            
+            // Full report table
+            let tbody = document.querySelector('#fullReportTable tbody');
+            tbody.innerHTML = '';
+            discharges.forEach(d => {
+                let admitted = new Date(d.admittedDate);
+                let discharged = new Date(d.dischargeDate);
+                let days = Math.ceil((discharged - admitted) / (1000*60*60*24));
+                let row = `<tr>
+                    <td>${d.patientName}</td>
+                    <td>${d.sickness}</td>
+                    <td>${admitted.toLocaleDateString()}</td>
+                    <td>${discharged.toLocaleDateString()}</td>
+                    <td>${days} days</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+        
+        function downloadReport() {
+            let discharges = JSON.parse(localStorage.getItem('discharges')) || [];
+            let csv = "Patient,Sickness,Admitted,Discharged,Length of Stay (days)\n";
+            discharges.forEach(d => {
+                let admitted = new Date(d.admittedDate);
+                let discharged = new Date(d.dischargeDate);
+                let days = Math.ceil((discharged - admitted) / (1000*60*60*24));
+                csv += `"${d.patientName}","${d.sickness}","${admitted.toLocaleDateString()}","${discharged.toLocaleDateString()}",${days}\n`;
+            });
+            let blob = new Blob([csv], {type: 'text/csv'});
+            let a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'hospital_discharge_report.csv';
+            a.click();
+        }
+        
+        generateReports();
+    </script>
+    <style>
+        .reports-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .report-card { background: white; padding: 1rem; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        .progress-bar { background: #e9ecef; border-radius: 10px; overflow: hidden; margin: 0.5rem 0; }
+        .progress-bar div { padding: 0.3rem; color: white; text-align: center; }
+        canvas { max-width: 100%; height: auto; }
+    </style>
+</body>
+</html>

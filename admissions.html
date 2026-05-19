@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admissions - MediTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>📝 Patient Admissions</h1>
+        <nav>
+            <a href="index.html">🏠 Dashboard</a>
+            <a href="admissions.html" class="active">📝 Admissions</a>
+            <a href="patients.html">👥 Patients</a>
+            <a href="beds.html">🛏️ Beds</a>
+            <a href="lab.html">🔬 Lab</a>
+            <a href="discharge.html">🚪 Discharge</a>
+            <a href="reports.html">📊 Reports</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>➕ Register New Admission</h2>
+        <form id="admissionForm">
+            <input type="text" id="patientName" placeholder="Full Name" required>
+            <input type="text" id="sickness" placeholder="Sickness / Diagnosis" required>
+            <label>Sickness Details:</label>
+            <textarea id="sicknessDetails" rows="2" placeholder="Additional symptoms, notes, etc."></textarea>
+            <label>Admission Date & Time:</label>
+            <input type="datetime-local" id="admissionTime" required>
+            <select id="priority" required>
+                <option value="normal">Normal</option>
+                <option value="urgent">Urgent</option>
+                <option value="emergency">Emergency</option>
+            </select>
+            <button type="submit">✅ Admit Patient</button>
+        </form>
+
+        <h2>🏥 Current Active Admissions</h2>
+        <table id="admissionsTable">
+            <thead>
+                <tr>
+                    <th>Patient Name</th>
+                    <th>Sickness</th>
+                    <th>Details</th>
+                    <th>Admission Time</th>
+                    <th>Priority</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </main>
+
+    <footer><p>&copy; 2026 MediTrack</p></footer>
+
+    <script>
+        function loadAdmissions() {
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let tbody = document.querySelector('#admissionsTable tbody');
+            tbody.innerHTML = '';
+            admissions.filter(a => a.status === 'active').forEach((ad, idx) => {
+                let row = `<tr>
+                    <td>${ad.name}</td>
+                    <td>${ad.sickness}</td>
+                    <td>${ad.sicknessDetails || '—'}</td>
+                    <td>${new Date(ad.admissionTime).toLocaleString()}</td>
+                    <td class="priority-${ad.priority}">${ad.priority.toUpperCase()}</td>
+                    <td><button onclick="editAdmission(${idx})">✏️ Edit</button></td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        document.getElementById('admissionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let name = document.getElementById('patientName').value;
+            let sickness = document.getElementById('sickness').value;
+            let sicknessDetails = document.getElementById('sicknessDetails').value;
+            let admissionTime = document.getElementById('admissionTime').value;
+            let priority = document.getElementById('priority').value;
+            
+            if(!name || !sickness || !admissionTime) return;
+            
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let patients = JSON.parse(localStorage.getItem('patients')) || [];
+            
+            let newAdmission = {
+                id: Date.now(),
+                name,
+                sickness,
+                sicknessDetails,
+                admissionTime,
+                priority,
+                status: 'active'
+            };
+            
+            admissions.push(newAdmission);
+            patients.push({
+                id: Date.now(),
+                name,
+                sickness,
+                admissionTime,
+                status: 'active'
+            });
+            
+            localStorage.setItem('admissions', JSON.stringify(admissions));
+            localStorage.setItem('patients', JSON.stringify(patients));
+            
+            loadAdmissions();
+            this.reset();
+            window.dispatchEvent(new Event('storage'));
+            alert('Patient admitted successfully!');
+        });
+
+        function editAdmission(idx) {
+            let admissions = JSON.parse(localStorage.getItem('admissions')) || [];
+            let active = admissions.filter(a => a.status === 'active');
+            let admission = active[idx];
+            let newSickness = prompt('Edit sickness/diagnosis:', admission.sickness);
+            if(newSickness) {
+                admission.sickness = newSickness;
+                localStorage.setItem('admissions', JSON.stringify(admissions));
+                loadAdmissions();
+                window.dispatchEvent(new Event('storage'));
+            }
+        }
+
+        loadAdmissions();
+    </script>
+</body>
+</html>
